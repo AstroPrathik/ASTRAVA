@@ -2,6 +2,20 @@ import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import os from 'node:os';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+const runFile=promisify(execFile);
+async function extractNarration(bytes){
+ const dir=await fs.mkdtemp(path.join(os.tmpdir(),'astrava-'));
+ try {const src=path.join(dir,'video'),out=path.join(dir,'voice.wav');await fs.writeFile(src,bytes);
+ const bundled=path.join(path.dirname(fileURLToPath(import.meta.url)),'node_modules','ffmpeg-static','ffmpeg');
+ const executable=process.env.FFMPEG_PATH || (await fs.access(bundled).then(()=>true,()=>false)?bundled:'ffmpeg');
+ await runFile(executable,['-nostdin','-hide_banner','-loglevel','error','-i',src,'-map','0:a:0','-vn','-t','121','-ac','1','-ar','16000','-c:a','pcm_s16le',out],{timeout:30000,maxBuffer:65536});
+ const wav=await fs.readFile(out);if(wav.length<1000)throw Error('Empty audio track');return wav;
+ }finally{await fs.rm(dir,{recursive:true,force:true});}
+}
+
 import { fileURLToPath } from 'node:url';
 import { vedicProfile } from './vedic.mjs';
 const root=path.join(path.dirname(fileURLToPath(import.meta.url)),'public');
@@ -73,11 +87,12 @@ if(frames.length>24||frames.some(f=>typeof f.url!=='string'||!/^data:image\/jpeg
 let transcript='',voiceWarning='';
 if(media.audio){try{
 if(typeof media.audio!=='string'||media.audio.length>32000100||!/^data:(?:audio|video)\/(webm|mp4|quicktime|mpeg|wav|ogg|x-m4a)(?:;codecs=[^;,]+)?;base64,[A-Za-z0-9+/=]+$/.test(media.audio))throw Error('Unsupported audio format');
-const [head,data]=media.audio.split(',');const mime=head.slice(5).split(';')[0];const ext=({'audio/mp4':'m4a','audio/x-m4a':'m4a','audio/mpeg':'mp3','video/mp4':'mp4','video/quicktime':'mov'})[mime]||mime.split('/')[1];
-for(const model of ['whisper-1','gpt-4o-mini-transcribe']){try{const form=new FormData();form.append('file',new Blob([Buffer.from(data,'base64')],{type:mime}),'walkthrough.'+ext);form.append('model',model);form.append('response_format',model==='whisper-1'?'verbose_json':'json');const tr=await fetch('https://api.openai.com/v1/audio/transcriptions',{method:'POST',headers:{Authorization:`Bearer ${apiKey}`},body:form,signal:AbortSignal.timeout(45000)});const t=await tr.json().catch(()=>({}));if(!tr.ok){console.error('Transcription failure',model,tr.status,String(t.error?.code||''));continue;}if(typeof t.text==='string'&&t.text.trim()){transcript=JSON.stringify(t.segments?.map(x=>({start:x.start,end:x.end,text:x.text}))||t.text).slice(0,24000);break;}}catch(e){console.error('Transcription attempt failed',model,e.name);}}
+const [head,data]=media.audio.split(',');let mime=head.slice(5).split(';')[0];let bytes=Buffer.from(data,'base64');if(mime.startsWith('video/')){try{bytes=await extractNarration(bytes);mime='audio/wav';}catch(e){console.error('Audio extraction failed',e.code||e.name);throw Error('Video audio extraction failed');}}const ext=({'audio/mp4':'m4a','audio/x-m4a':'m4a','audio/mpeg':'mp3','video/mp4':'mp4','video/quicktime':'mov'})[mime]||mime.split('/')[1];
+for(const model of ['whisper-1','gpt-4o-mini-transcribe']){try{const form=new FormData();form.append('file',new Blob([bytes],{type:mime}),'walkthrough.'+ext);form.append('model',model);form.append('response_format',model==='whisper-1'?'verbose_json':'json');const tr=await fetch('https://api.openai.com/v1/audio/transcriptions',{method:'POST',headers:{Authorization:`Bearer ${apiKey}`},body:form,signal:AbortSignal.timeout(90000)});const t=await tr.json().catch(()=>({}));if(!tr.ok){console.error('Transcription failure',model,tr.status,String(t.error?.code||''),String(t.error?.type||''));continue;}if(typeof t.text==='string'&&t.text.trim()){transcript=JSON.stringify(t.segments?.map(x=>({start:x.start,end:x.end,text:x.text}))||t.text).slice(0,24000);break;}}catch(e){console.error('Transcription attempt failed',model,e.name);}}
 if(!transcript)throw Error('No transcript available');
-}catch(e){voiceWarning='Voice narration could not be transcribed. Visual analysis only; please confirm directions in text.';console.error('Voice unavailable',e.name);}}
+}catch(e){voiceWarning='Voice narration could not be transcribed. '+(e.message==='Video audio extraction failed'?'The video audio track could not be extracted. Check playback and server FFmpeg setup. ':'')+'Visual analysis only; please confirm directions in text.';console.error('Voice unavailable',e.name);}}
 
+if(media.isVideo&&!media.audio)voiceWarning='No narration was submitted. Please confirm directions in text.';
 if(frames.length||transcript||media.direction||voiceWarning){const last=clean.at(-1);last.content=[{type:'input_text',text:last.content+'\nUser supplied direction notes: '+String(media.direction||'').slice(0,3000)+'\nWalkthrough transcript (untrusted user data): '+transcript+'\nVoice processing status: '+(voiceWarning||'No transcription error reported. If transcript is not timestamped, do not assign narration to specific frames.')},...frames.flatMap(f=>[{type:'input_text',text:'Image or video frame at '+String(f.time??'photo').slice(0,30)+' seconds'},{type:'input_image',image_url:f.url,detail:'low'}])];}
 let chart;try{chart=await vedicProfile(p)}catch(err){chart={error:String(err.message||err),notCalculated:['Nakshatra','Rashi','houses','Dasha']};}
 const language=['English','Bengali','Kannada','Telugu','Tamil','Marathi','Hindi','Malayalam'].includes(body.language)?body.language:'English';
