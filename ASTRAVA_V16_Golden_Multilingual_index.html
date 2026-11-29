@@ -260,6 +260,24 @@ const originalRenderChart=renderChart;renderChart=function(data){originalRenderC
 .onboard-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 15px}.onboard-card label{margin-top:12px}.onboard-card button{width:100%;margin-top:18px;background:#b88618}.onboard-card .onboard-note{font-size:12px}.onboard-error{color:#a2251a;min-height:20px;font-size:13px}
 @media(max-width:520px){.onboard-grid{grid-template-columns:1fr}}
 </style>
+<style>
+/* V23.6 Celestial Harmony: final cascade, presentation only */
+:root{--cosmos:#101421;--gold:#D1BC91;--ink:#F2EDE5;--muted:#c5bfd0;--violet:#302044;--emerald:#437B70}
+html,body{color:var(--ink)!important;background:#101421!important}body{background:radial-gradient(ellipse at 85% 8%,#302044 0,transparent 48%),radial-gradient(ellipse at 0% 70%,#242139 0,transparent 48%),#101421!important}
+#astrava-nav .nav-tab.active,#astrava-nav .nav-tab[aria-selected="true"]{background:#302044!important;color:#F2EDE5!important;box-shadow:inset 0 -2px #D1BC91!important}
+header,.site-header,.astrava-header,#astrava-nav{background:#151827f5!important;border-color:#ffffff18!important}
+.panel,.tile,.home-welcome,.onboard-card,.astrava-card,.card,.feature-card{background:linear-gradient(145deg,#202436,#252039)!important;border-color:#ffffff18!important;color:#F2EDE5!important}
+h1,h2,h3,.panel h2,.tile h3,.page-intro h1,.home-welcome h2,.about-content h2,.sectiontitle,.vaastu-section h3{color:#F2EDE5!important}
+#page-home .cosmic-hero{background:radial-gradient(ellipse at 75% 40%,#302044,transparent 70%),linear-gradient(125deg,#101421,#211a35)!important;border-color:#ffffff20!important}
+#page-home .cosmic-hero h1,#page-home .cosmic-hero p strong{color:#F2EDE5!important}#page-home .hero-tag,.brand{color:#D1BC91!important}
+#page-home .home-links button{background:#242338!important;color:#F2EDE5!important;border-color:#ffffff20!important}#page-home .home-links button:hover{background:#302044!important;border-color:#D1BC9180!important}
+button:not(.nav-tab):not(.secondary),button.secondary,.chips button{background:#29283e!important;color:#F2EDE5!important;border-color:#ffffff20!important}button:not(.nav-tab):not(.secondary):hover,button.secondary:hover{background:#38304b!important;border-color:#D1BC9180!important}
+#send,#save,#vaastu-ask,#onboard-continue{background:#D1BC91!important;color:#101421!important}#send:hover,#save:hover,#vaastu-ask:hover,#onboard-continue:hover{background:#e0cda7!important}
+#visualTools,.assistant{background:#1c2032!important;border-color:#ffffff20!important;color:#F2EDE5!important}.user{background:#302044!important;color:#F2EDE5!important}
+input,textarea,select{background:#151827!important;color:#F2EDE5!important;border-color:#ffffff30!important}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline-color:#D1BC91!important}
+#astrava-onboarding{background:radial-gradient(ellipse at 80% 10%,#302044,transparent 65%),#101421!important}.onboard-card p,.onboard-card h2{color:#F2EDE5!important}
+.success,[data-status="success"]{background:#437B70!important;color:#fff!important}.footer-links button,#astrava-logout,#clearMedia,#markDirection{background:transparent!important;color:#c5bfd0!important}
+</style>
 <div id="astrava-onboarding" hidden role="dialog" aria-modal="true" aria-labelledby="onboard-title">
  <section class="onboard-card"><div class="brand">✦ ASTRAVA</div><p>Your Universe. Your Destiny.</p>
  <h1 id="onboard-title">Welcome to ASTRAVA</h1><p>Before exploring your dashboard, enter your birth details. Your Birth Chart, Panchanga and numerology will use these details.</p>
