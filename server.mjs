@@ -83,7 +83,7 @@ if(req.method==='POST'&&req.headers.origin&&new URL(req.headers.origin).host!==r
 if(req.method==='GET'&&url.pathname==='/api/session')return reply(res,200,{displayName:sessions.get(crypto.createHash('sha256').update(cookieToken(req)).digest('hex'))?.displayName||''});
 if(req.method==='GET'&&url.pathname==='/api/status')return reply(res,200,{aiConfigured:!!apiKey,model:MODEL,vedicBeta:true,build:'ASTRAVA-V23-VAASTU-FIRST'});
 if(req.method==='POST'&&url.pathname==='/api/profile'){const p=profileData(await readBody(req));return reply(res,200,{profile:p});}
-if(req.method==='POST'&&url.pathname==='/api/chart'){const p=profileData(await readBody(req));const chart=await getChart(p);return reply(res,200,{profile:p,chart});}
+if(req.method==='POST'&&url.pathname==='/api/chart'){const p=profileData(await readBody(req));const chart=await getChart(p);return reply(res,200,{profile:p,chart,transits:currentTransits()});}
 if(req.method==='POST'&&url.pathname==='/api/chat'){
 if(!apiKey)return reply(res,503,{error:'OpenAI is not configured. Add OPENAI_API_KEY to your hosting environment.'});
 const ip=req.socket.remoteAddress||'unknown',now=Date.now(),recent=(hits.get(ip)||[]).filter(t=>now-t<60000);if(recent.length>=12)return reply(res,429,{error:'Please wait a minute before sending more messages.'});recent.push(now);hits.set(ip,recent);if(hits.size>500)hits.clear();
