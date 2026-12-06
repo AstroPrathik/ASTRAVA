@@ -83,6 +83,14 @@ if(req.method==='POST'&&req.headers.origin&&new URL(req.headers.origin).host!==r
 if(req.method==='GET'&&url.pathname==='/api/session')return reply(res,200,{displayName:sessions.get(crypto.createHash('sha256').update(cookieToken(req)).digest('hex'))?.displayName||''});
 if(req.method==='GET'&&url.pathname==='/api/status')return reply(res,200,{aiConfigured:!!apiKey,model:MODEL,vedicBeta:true,build:'ASTRAVA-V23-VAASTU-FIRST'});
 if(req.method==='POST'&&url.pathname==='/api/profile'){const p=profileData(await readBody(req));return reply(res,200,{profile:p});}
+if(req.method==='POST'&&url.pathname==='/api/vivaha'){
+ const b=await readBody(req,12000);if(b.consent!==true)return reply(res,400,{error:'Both adults must consent.'});
+ const parse=p=>{if(!p||typeof p!=='object')throw Error('Birth details required.');const q=profileData({...p,city:p.birthCity});if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(q.birthTime)||q.dob>=new Date().toISOString().slice(0,10))throw Error('Enter a valid past birth date and exact birth time.');const age=new Date();age.setUTCFullYear(age.getUTCFullYear()-18);if(q.dob>age.toISOString().slice(0,10))throw Error('This feature is for adults only.');return q;};
+ if(b.action==='lookup'){const q=parse(b.person);const c=await vedicProfile({...q,birthplaceId:''});return reply(res,200,{candidates:c.placeCandidates||[]});}
+ if(b.action!=='compare'||!Array.isArray(b.people)||b.people.length!==2)return reply(res,400,{error:'Two birth profiles required.'});
+ const people=[];for(const raw of b.people){const q=parse(raw);if(!q.birthplaceId)throw Error('Confirm both birthplaces.');const c=await vedicProfile(q);if(c.needsConfirmation||!c.moon)throw Error('Birthplace confirmation or calculation unavailable.');people.push({name:q.fullName,place:c.birthplace,latitude:c.latitude,longitude:c.longitude,timezone:c.timezone,moon:c.moon});}
+ return reply(res,200,{people,observation:people[0].moon.rashi===people[1].moon.rashi?'Both profiles have the same traditional Moon sign. This alone does not establish compatibility.':'The profiles have different traditional Moon signs. This alone does not establish compatibility.',questions:['Communication: How do you each prefer to resolve disagreements?','Family and values: What expectations do you share about family, work and finances?','Mutual support: How can you support each other during stressful periods?'],notice:'Exploratory traditional astrology using approximate sidereal calculations. These conversation prompts are general, not chart-derived predictions. Do not use this comparison alone to decide whether to marry.'});
+}
 if(req.method==='POST'&&url.pathname==='/api/chart'){const p=profileData(await readBody(req));const chart=await getChart(p);return reply(res,200,{profile:p,chart,transits:currentTransits()});}
 if(req.method==='POST'&&url.pathname==='/api/translate'){
 if(!apiKey)return reply(res,503,{error:'AI not configured'});
